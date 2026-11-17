@@ -26,10 +26,18 @@ import javax.annotation.Nullable;
 public class NetworkPusher extends NetworkDirectional {
 
     private static final int[] BACKGROUND_SLOTS = new int[]{
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 17, 18, 20, 22, 23, 24, 26, 27, 28, 30, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
+        0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 18, 20, 22, 23, 27, 28, 30, 31, 36, 37, 38, 39, 40, 41
     };
-    private static final int[] TEMPLATE_BACKGROUND = new int[]{16};
-    private static final int[] TEMPLATE_SLOTS = new int[]{25, 34};
+    private static final int[] TEMPLATE_BACKGROUND = new int[]{6, 7, 8, 42, 43, 44};
+    /**
+     * A 3x3 grid of templates, like the filter of a Cargo Output Node. It contains slots 25 and 34,
+     * the two template slots of earlier versions, so pushers placed before keep their templates.
+     */
+    private static final int[] TEMPLATE_SLOTS = new int[]{
+        15, 16, 17,
+        24, 25, 26,
+        33, 34, 35
+    };
     private static final int NORTH_SLOT = 11;
     private static final int SOUTH_SLOT = 29;
     private static final int EAST_SLOT = 21;
