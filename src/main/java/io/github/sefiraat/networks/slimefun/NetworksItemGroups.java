@@ -58,6 +58,22 @@ public final class NetworksItemGroups {
         )
     );
 
+    public static final DummyItemGroup NETWORK_TRANSFERS = new DummyItemGroup(
+        Keys.newKey("network_transfers"),
+        CustomItemStack.create(
+            new ItemStack(Material.PISTON),
+            Theme.MAIN.getColor() + "Network Transfers"
+        )
+    );
+
+    public static final DummyItemGroup NETWORK_ADVANCED = new DummyItemGroup(
+        Keys.newKey("network_advanced"),
+        CustomItemStack.create(
+            new ItemStack(Material.RED_STAINED_GLASS),
+            Theme.MAIN.getColor() + "Advanced Network Items"
+        )
+    );
+
     public static final ItemGroup DISABLED_ITEMS = new HiddenItemGroup(
         Keys.newKey("disabled_items"),
         CustomItemStack.create(
@@ -75,6 +91,8 @@ public final class NetworksItemGroups {
         NetworksItemGroups.TOOLS.register(plugin);
         NetworksItemGroups.NETWORK_ITEMS.register(plugin);
         NetworksItemGroups.NETWORK_QUANTUMS.register(plugin);
+        NetworksItemGroups.NETWORK_ADVANCED.register(plugin);
+        NetworksItemGroups.NETWORK_TRANSFERS.register(plugin);
         NetworksItemGroups.DISABLED_ITEMS.register(plugin);
     }
 

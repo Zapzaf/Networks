@@ -47,8 +47,8 @@ public class PersistentQuantumStorageType implements PersistentDataType<Persiste
         final PersistentDataContainer container = context.newPersistentDataContainer();
 
         container.set(ITEM, DataType.ITEM_STACK, complex.getItemStack());
-        container.set(AMOUNT, DataType.INTEGER, complex.getAmount());
-        container.set(MAX_AMOUNT, DataType.INTEGER, complex.getLimit());
+        setCount(container, AMOUNT, complex.getAmount());
+        setCount(container, MAX_AMOUNT, complex.getLimit());
         container.set(VOID, DataType.BOOLEAN, complex.isVoidExcess());
         return container;
     }
@@ -57,10 +57,29 @@ public class PersistentQuantumStorageType implements PersistentDataType<Persiste
     @Nonnull
     public QuantumCache fromPrimitive(@Nonnull PersistentDataContainer primitive, @Nonnull PersistentDataAdapterContext context) {
         final ItemStack item = primitive.get(ITEM, DataType.ITEM_STACK);
-        final int amount = primitive.get(AMOUNT, DataType.INTEGER);
-        final int limit = primitive.get(MAX_AMOUNT, DataType.INTEGER);
+        final long amount = getCount(primitive, AMOUNT);
+        final long limit = getCount(primitive, MAX_AMOUNT);
         final boolean voidExcess = primitive.get(VOID, DataType.BOOLEAN);
 
         return new QuantumCache(item, amount, limit, voidExcess);
+    }
+
+    /**
+     * Counts that fit in an int are written as an int, exactly as before, so storages that never
+     * exceed it stay readable by older builds. Only the tiers above Integer.MAX_VALUE write a long.
+     */
+    private static void setCount(@Nonnull PersistentDataContainer container, @Nonnull NamespacedKey key, long value) {
+        if (value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE) {
+            container.set(key, DataType.INTEGER, (int) value);
+        } else {
+            container.set(key, DataType.LONG, value);
+        }
+    }
+
+    private static long getCount(@Nonnull PersistentDataContainer container, @Nonnull NamespacedKey key) {
+        if (container.has(key, DataType.LONG)) {
+            return container.get(key, DataType.LONG);
+        }
+        return container.get(key, DataType.INTEGER);
     }
 }

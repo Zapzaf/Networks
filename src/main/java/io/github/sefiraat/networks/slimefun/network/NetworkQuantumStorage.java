@@ -56,6 +56,18 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         Integer.MAX_VALUE
     };
 
+    /*
+     * Sizes of the tiers added from NetworksExpansion. Tiers 0, 9 and 10 are small starter tiers;
+     * tiers 11 to 14 hold more than an int, so the stored amount is a long.
+     */
+    public static final long SIZE_TIER_0 = 64L;
+    public static final long SIZE_TIER_9 = 256L;
+    public static final long SIZE_TIER_10 = 1024L;
+    public static final long SIZE_TIER_11 = Integer.MAX_VALUE * 16L;
+    public static final long SIZE_TIER_12 = Integer.MAX_VALUE * 256L;
+    public static final long SIZE_TIER_13 = Integer.MAX_VALUE * 256L * 16L;
+    public static final long SIZE_TIER_14 = Integer.MAX_VALUE * 256L * 256L;
+
     public static final String BS_AMOUNT = "stored_amount";
     public static final String BS_VOID = "void_excess";
 
@@ -107,9 +119,9 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
     }
 
     private final List<Integer> slotsToDrop = new ArrayList<>();
-    private final int maxAmount;
+    private final long maxAmount;
 
-    public NetworkQuantumStorage(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, int maxAmount) {
+    public NetworkQuantumStorage(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, long maxAmount) {
         super(itemGroup, item, recipeType, recipe);
         this.maxAmount = maxAmount;
         slotsToDrop.add(INPUT_SLOT);
@@ -277,7 +289,7 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         final Location location = blockMenu.getLocation();
         final String amountString = BlockStorage.getLocationInfo(location, BS_AMOUNT);
         final String voidString = BlockStorage.getLocationInfo(location, BS_VOID);
-        final int amount = amountString == null ? 0 : Integer.parseInt(amountString);
+        final long amount = amountString == null ? 0 : Long.parseLong(amountString);
         final boolean voidExcess = voidString == null || Boolean.parseBoolean(voidString);
         final ItemStack itemStack = blockMenu.getItemInSlot(ITEM_SLOT);
 
@@ -287,7 +299,7 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         return cache;
     }
 
-    private QuantumCache createCache(@Nullable ItemStack itemStack, @Nonnull BlockMenu menu, int amount, boolean voidExcess) {
+    private QuantumCache createCache(@Nullable ItemStack itemStack, @Nonnull BlockMenu menu, long amount, boolean voidExcess) {
         if (itemStack == null || itemStack.getType() == Material.AIR || isDisplayItem(itemStack)) {
             menu.addItem(ITEM_SLOT, NO_ITEM);
             return new QuantumCache(null, 0, this.maxAmount, true);
@@ -349,7 +361,7 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         CACHES.put(event.getBlock().getLocation(), cache);
     }
 
-    public int getMaxAmount() {
+    public long getMaxAmount() {
         return maxAmount;
     }
 

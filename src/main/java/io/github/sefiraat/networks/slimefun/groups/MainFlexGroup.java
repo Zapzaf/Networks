@@ -40,6 +40,8 @@ public class MainFlexGroup extends FlexItemGroup {
     private static final int TOOLS = 11;
     private static final int NETWORK_ITEMS = 12;
     private static final int NETWORK_QUANTUMS = 13;
+    private static final int NETWORK_ADVANCED = 14;
+    private static final int NETWORK_TRANSFERS = 15;
 
     private static final int[] HEADER = new int[]{
         0, 1, 2, 3, 4, 5, 6, 7, 8
@@ -128,6 +130,18 @@ public class MainFlexGroup extends FlexItemGroup {
         menu.replaceExistingItem(NETWORK_QUANTUMS, NetworksItemGroups.NETWORK_QUANTUMS.getItem(player));
         menu.addMenuClickHandler(NETWORK_QUANTUMS, (player1, i1, itemStack1, clickAction) ->
             openPage(profile, NetworksItemGroups.NETWORK_QUANTUMS, mode, 1)
+        );
+
+        // Advanced Network Items
+        menu.replaceExistingItem(NETWORK_ADVANCED, NetworksItemGroups.NETWORK_ADVANCED.getItem(player));
+        menu.addMenuClickHandler(NETWORK_ADVANCED, (player1, i1, itemStack1, clickAction) ->
+            openPage(profile, NetworksItemGroups.NETWORK_ADVANCED, mode, 1)
+        );
+
+        // Network Transfers
+        menu.replaceExistingItem(NETWORK_TRANSFERS, NetworksItemGroups.NETWORK_TRANSFERS.getItem(player));
+        menu.addMenuClickHandler(NETWORK_TRANSFERS, (player1, i1, itemStack1, clickAction) ->
+            openPage(profile, NetworksItemGroups.NETWORK_TRANSFERS, mode, 1)
         );
     }
 

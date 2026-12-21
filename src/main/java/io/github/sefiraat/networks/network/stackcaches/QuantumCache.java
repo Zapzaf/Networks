@@ -12,11 +12,11 @@ public class QuantumCache extends ItemStackCache {
 
     @Nullable
     private final ItemMeta storedItemMeta;
-    private final int limit;
-    private int amount;
+    private final long limit;
+    private long amount;
     private boolean voidExcess;
 
-    public QuantumCache(@Nullable ItemStack storedItem, int amount, int limit, boolean voidExcess) {
+    public QuantumCache(@Nullable ItemStack storedItem, long amount, long limit, boolean voidExcess) {
         super(storedItem);
         this.storedItemMeta = storedItem == null ? null : storedItem.getItemMeta();
         this.amount = amount;
@@ -29,23 +29,25 @@ public class QuantumCache extends ItemStackCache {
         return this.storedItemMeta;
     }
 
-    public int getAmount() {
+    public long getAmount() {
         return amount;
     }
 
-    public void setAmount(int amount) {
+    public void setAmount(long amount) {
         this.amount = amount;
     }
 
     public int increaseAmount(int amount) {
-        long total = (long) this.amount + (long) amount;
+        // Never wraps: amount <= limit <= Long.MAX_VALUE and an int is added, so the overflow check below is exact
+        final long total = this.amount > Long.MAX_VALUE - amount ? Long.MAX_VALUE : this.amount + amount;
         if (total > this.limit) {
+            final long excess = total - this.limit;
             this.amount = this.limit;
             if (!this.voidExcess) {
-                return (int) (total - this.limit);
+                return (int) Math.min(excess, amount);
             }
         } else {
-            this.amount = this.amount + amount;
+            this.amount = total;
         }
         return 0;
     }
@@ -54,7 +56,7 @@ public class QuantumCache extends ItemStackCache {
         this.amount = this.amount - amount;
     }
 
-    public int getLimit() {
+    public long getLimit() {
         return limit;
     }
 
@@ -72,7 +74,7 @@ public class QuantumCache extends ItemStackCache {
             return null;
         }
         final ItemStack clone = this.getItemStack().clone();
-        clone.setAmount(Math.min(this.amount, amount));
+        clone.setAmount((int) Math.min(this.amount, amount));
         reduceAmount(clone.getAmount());
         return clone;
     }

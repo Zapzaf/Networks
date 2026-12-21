@@ -46,7 +46,7 @@ public class HudCallbacks {
         });
     }
 
-    private static String format(ItemStack itemStack, int amount, int limit) {
+    private static String format(ItemStack itemStack, long amount, long limit) {
         ItemMeta meta = itemStack.getItemMeta();
         String amountStr = HudBuilder.getAbbreviatedNumber(amount);
         String limitStr = HudBuilder.getAbbreviatedNumber(limit);

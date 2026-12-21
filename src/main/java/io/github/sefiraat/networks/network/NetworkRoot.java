@@ -11,6 +11,7 @@ import io.github.sefiraat.networks.slimefun.network.NetworkDirectional;
 import io.github.sefiraat.networks.slimefun.network.NetworkGreedyBlock;
 import io.github.sefiraat.networks.slimefun.network.NetworkPowerNode;
 import io.github.sefiraat.networks.slimefun.network.NetworkQuantumStorage;
+import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedGreedyBlock;
 import io.github.sefiraat.networks.utils.StackUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
@@ -59,8 +60,13 @@ public class NetworkRoot extends NetworkNode {
     private final Set<Location> greedyBlocks = ConcurrentHashMap.newKeySet();
     private final Set<Location> wirelessTransmitters = ConcurrentHashMap.newKeySet();
     private final Set<Location> wirelessReceivers = ConcurrentHashMap.newKeySet();
+    private final Set<Location> inputOnlyMonitors = ConcurrentHashMap.newKeySet();
+    private final Set<Location> outputOnlyMonitors = ConcurrentHashMap.newKeySet();
+    private final Set<Location> advancedGreedyBlocks = ConcurrentHashMap.newKeySet();
 
     private Set<BarrelIdentity> barrels = null;
+    private Set<BarrelIdentity> inputOnlyBarrels = null;
+    private Set<BarrelIdentity> outputOnlyBarrels = null;
 
     private long rootPower = 0;
 
@@ -98,6 +104,9 @@ public class NetworkRoot extends NetworkNode {
             case GREEDY_BLOCK -> greedyBlocks.add(location);
             case WIRELESS_TRANSMITTER -> wirelessTransmitters.add(location);
             case WIRELESS_RECEIVER -> wirelessReceivers.add(location);
+            case INPUT_ONLY_MONITOR -> inputOnlyMonitors.add(location);
+            case OUTPUT_ONLY_MONITOR -> outputOnlyMonitors.add(location);
+            case ADVANCED_GREEDY_BLOCK -> advancedGreedyBlocks.add(location);
         }
     }
 
@@ -220,6 +229,18 @@ public class NetworkRoot extends NetworkNode {
         return this.wirelessReceivers;
     }
 
+    public Set<Location> getInputOnlyMonitors() {
+        return this.inputOnlyMonitors;
+    }
+
+    public Set<Location> getOutputOnlyMonitors() {
+        return this.outputOnlyMonitors;
+    }
+
+    public Set<Location> getAdvancedGreedyBlockLocations() {
+        return this.advancedGreedyBlocks;
+    }
+
     @Nonnull
     public Map<ItemStack, Integer> getAllNetworkItems() {
         final Map<ItemStack, Integer> itemStacks = new HashMap<>();
@@ -239,6 +260,20 @@ public class NetworkRoot extends NetworkNode {
                 }
             }
             itemStacks.put(barrelIdentity.getItemStack(), newAmount);
+        }
+
+        // Storage behind Output Only Monitors can be withdrawn, so it is listed
+        for (BarrelIdentity barrelIdentity : getOutputOnlyBarrels()) {
+            mergeAmount(itemStacks, barrelIdentity.getItemStack(), barrelIdentity.getAmount());
+        }
+
+        for (BlockMenu blockMenu : getAdvancedGreedyBlocks()) {
+            for (int slot : NetworkAdvancedGreedyBlock.INPUT_SLOTS) {
+                final ItemStack itemStack = blockMenu.getItemInSlot(slot);
+                if (itemStack != null && itemStack.getType() != Material.AIR) {
+                    mergeAmount(itemStacks, StackUtils.getAsQuantity(itemStack, 1), itemStack.getAmount());
+                }
+            }
         }
 
         for (BlockMenu blockMenu : getGreedyBlocks()) {
@@ -321,10 +356,49 @@ public class NetworkRoot extends NetworkNode {
             return this.barrels;
         }
 
-        final Set<Location> addedLocations = ConcurrentHashMap.newKeySet();
+        final Set<BarrelIdentity> barrelSet = collectBarrels(this.monitors, ConcurrentHashMap.newKeySet());
+        this.barrels = barrelSet;
+        return barrelSet;
+    }
+
+    /**
+     * Storage behind Input Only Monitors: items can be put in, never taken out or listed.
+     * A storage also behind a normal monitor is left to that monitor.
+     */
+    @Nonnull
+    public Set<BarrelIdentity> getInputOnlyBarrels() {
+        if (this.inputOnlyBarrels == null) {
+            this.inputOnlyBarrels = collectBarrels(this.inputOnlyMonitors, barrelLocations());
+        }
+        return this.inputOnlyBarrels;
+    }
+
+    /**
+     * Storage behind Output Only Monitors: items can be listed and taken out, never put in.
+     * A storage also behind a normal monitor is left to that monitor.
+     */
+    @Nonnull
+    public Set<BarrelIdentity> getOutputOnlyBarrels() {
+        if (this.outputOnlyBarrels == null) {
+            this.outputOnlyBarrels = collectBarrels(this.outputOnlyMonitors, barrelLocations());
+        }
+        return this.outputOnlyBarrels;
+    }
+
+    @Nonnull
+    private Set<Location> barrelLocations() {
+        final Set<Location> locations = ConcurrentHashMap.newKeySet();
+        for (BarrelIdentity barrel : getBarrels()) {
+            locations.add(barrel.getLocation());
+        }
+        return locations;
+    }
+
+    @Nonnull
+    private Set<BarrelIdentity> collectBarrels(@Nonnull Set<Location> monitorLocations, @Nonnull Set<Location> addedLocations) {
         final Set<BarrelIdentity> barrelSet = ConcurrentHashMap.newKeySet();
 
-        for (Location cellLocation : this.monitors) {
+        for (Location cellLocation : monitorLocations) {
             final BlockFace face = NetworkDirectional.getSelectedFace(cellLocation);
 
             if (face == null) {
@@ -361,7 +435,6 @@ public class NetworkRoot extends NetworkNode {
 
         }
 
-        this.barrels = barrelSet;
         return barrelSet;
     }
 
@@ -409,11 +482,14 @@ public class NetworkRoot extends NetworkNode {
 
         final ItemStack output = blockMenu.getItemInSlot(NetworkQuantumStorage.OUTPUT_SLOT);
         final ItemStack itemStack = cache.getItemStack();
-        int storedInt = cache.getAmount();
+        long stored = cache.getAmount();
 
         if (output != null && output.getType() != Material.AIR && StackUtils.itemsMatch(cache, output, true)) {
-            storedInt = storedInt + output.getAmount();
+            stored = stored + output.getAmount();
         }
+
+        // Barrel amounts are ints; tiers above Integer.MAX_VALUE report the most an int can hold
+        final int storedInt = (int) Math.min(stored, Integer.MAX_VALUE);
 
         if (itemStack == null || itemStack.getType() == Material.AIR) {
             return null;
@@ -451,6 +527,24 @@ public class NetworkRoot extends NetworkNode {
             }
         }
         return menus;
+    }
+
+    @Nonnull
+    public Set<BlockMenu> getAdvancedGreedyBlocks() {
+        final Set<BlockMenu> menus = new HashSet<>();
+        for (Location location : this.advancedGreedyBlocks) {
+            BlockMenu menu = BlockStorage.getInventory(location);
+            if (menu != null) {
+                menus.add(menu);
+            }
+        }
+        return menus;
+    }
+
+    private static void mergeAmount(@Nonnull Map<ItemStack, Integer> itemStacks, @Nonnull ItemStack key, int amount) {
+        final Integer currentAmount = itemStacks.get(key);
+        final long total = currentAmount == null ? amount : (long) currentAmount + amount;
+        itemStacks.put(key, (int) Math.min(total, Integer.MAX_VALUE));
     }
 
     @Nonnull
@@ -597,8 +691,44 @@ public class NetworkRoot extends NetworkNode {
             }
         }
 
-        // Barrels
-        for (BarrelIdentity barrelIdentity : getBarrels()) {
+        // Advanced Greedy Blocks
+        for (BlockMenu blockMenu : getAdvancedGreedyBlocks()) {
+            for (int slot : NetworkAdvancedGreedyBlock.INPUT_SLOTS) {
+                final ItemStack itemStack = blockMenu.getItemInSlot(slot);
+                if (itemStack == null
+                    || itemStack.getType() == Material.AIR
+                    || !StackUtils.itemsMatch(request, itemStack, true)
+                ) {
+                    continue;
+                }
+
+                blockMenu.markDirty();
+                final int taken = Math.min(request.getAmount(), itemStack.getAmount());
+                if (stackToReturn == null) {
+                    stackToReturn = StackUtils.getAsQuantity(itemStack, taken);
+                } else {
+                    stackToReturn.setAmount(stackToReturn.getAmount() + taken);
+                }
+                request.receiveAmount(taken);
+                itemStack.setAmount(itemStack.getAmount() - taken);
+
+                if (request.getAmount() <= 0) {
+                    return stackToReturn;
+                }
+            }
+        }
+
+        // Barrels, then storage behind Output Only Monitors
+        stackToReturn = takeFromBarrels(getBarrels(), request, stackToReturn);
+        if (request.getAmount() <= 0) {
+            return stackToReturn;
+        }
+        return takeFromBarrels(getOutputOnlyBarrels(), request, stackToReturn);
+    }
+
+    @Nullable
+    private ItemStack takeFromBarrels(@Nonnull Set<BarrelIdentity> barrelSet, @Nonnull ItemRequest request, @Nullable ItemStack stackToReturn) {
+        for (BarrelIdentity barrelIdentity : barrelSet) {
 
             final ItemStack itemStack = barrelIdentity.getItemStack();
 
@@ -694,8 +824,10 @@ public class NetworkRoot extends NetworkNode {
             }
         }
 
-        // Barrels
-        for (BarrelIdentity barrelIdentity : getBarrels()) {
+        // Barrels, then storage behind Output Only Monitors
+        final Set<BarrelIdentity> withdrawableBarrels = new HashSet<>(getBarrels());
+        withdrawableBarrels.addAll(getOutputOnlyBarrels());
+        for (BarrelIdentity barrelIdentity : withdrawableBarrels) {
             final ItemStack itemStack = barrelIdentity.getItemStack();
 
             if (itemStack == null || !StackUtils.itemsMatch(request, itemStack, true)) {
@@ -734,6 +866,25 @@ public class NetworkRoot extends NetworkNode {
             }
         }
 
+        // Advanced Greedy Blocks
+        for (BlockMenu blockMenu : getAdvancedGreedyBlocks()) {
+            for (int slot : NetworkAdvancedGreedyBlock.INPUT_SLOTS) {
+                final ItemStack itemStack = blockMenu.getItemInSlot(slot);
+                if (itemStack == null
+                    || itemStack.getType() == Material.AIR
+                    || !StackUtils.itemsMatch(request, itemStack, true)
+                ) {
+                    continue;
+                }
+
+                found += itemStack.getAmount();
+
+                if (found >= request.getAmount()) {
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
@@ -767,15 +918,47 @@ public class NetworkRoot extends NetworkNode {
             return;
         }
 
-        // Run for matching barrels
-        for (BarrelIdentity barrelIdentity : getBarrels()) {
-            if (StackUtils.itemsMatch(barrelIdentity, incoming, true)) {
+        // Run for matching advanced greedy blocks: like greedy blocks, a match keeps the item out of everything else
+        for (BlockMenu blockMenu : getAdvancedGreedyBlocks()) {
+            final ItemStack template = blockMenu.getItemInSlot(NetworkAdvancedGreedyBlock.TEMPLATE_SLOT);
 
-                barrelIdentity.depositItemStack(incoming);
+            if (template == null || template.getType() == Material.AIR || !StackUtils.itemsMatch(incoming, template)) {
+                continue;
+            }
 
-                // All distributed, can escape
-                if (incoming.getAmount() == 0) {
+            for (int slot : NetworkAdvancedGreedyBlock.INPUT_SLOTS) {
+                final ItemStack itemStack = blockMenu.getItemInSlot(slot);
+
+                if (itemStack == null || itemStack.getType() == Material.AIR) {
+                    blockMenu.replaceExistingItem(slot, incoming.clone());
+                    incoming.setAmount(0);
                     return;
+                }
+
+                final int itemStackAmount = itemStack.getAmount();
+                if (itemStackAmount < itemStack.getMaxStackSize() && StackUtils.itemsMatch(itemStack, incoming)) {
+                    final int amountToAdd = Math.min(itemStack.getMaxStackSize() - itemStackAmount, incoming.getAmount());
+                    itemStack.setAmount(itemStackAmount + amountToAdd);
+                    incoming.setAmount(incoming.getAmount() - amountToAdd);
+                    if (incoming.getAmount() == 0) {
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+
+        // Run for matching barrels, then storage behind Input Only Monitors
+        for (Set<BarrelIdentity> barrelSet : java.util.List.of(getBarrels(), getInputOnlyBarrels())) {
+            for (BarrelIdentity barrelIdentity : barrelSet) {
+                if (StackUtils.itemsMatch(barrelIdentity, incoming, true)) {
+
+                    barrelIdentity.depositItemStack(incoming);
+
+                    // All distributed, can escape
+                    if (incoming.getAmount() == 0) {
+                        return;
+                    }
                 }
             }
         }

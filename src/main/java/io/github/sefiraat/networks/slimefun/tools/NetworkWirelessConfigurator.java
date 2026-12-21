@@ -2,6 +2,7 @@ package io.github.sefiraat.networks.slimefun.tools;
 
 import de.jeff_media.morepersistentdatatypes.DataType;
 import io.github.sefiraat.networks.slimefun.network.NetworkWirelessReceiver;
+import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedWirelessTransmitter;
 import io.github.sefiraat.networks.slimefun.network.NetworkWirelessTransmitter;
 import io.github.sefiraat.networks.utils.Keys;
 import io.github.sefiraat.networks.utils.Theme;
@@ -50,6 +51,8 @@ public class NetworkWirelessConfigurator extends SlimefunItem {
                             final BlockMenu blockMenu = BlockStorage.getInventory(block);
                             if (slimefunItem instanceof NetworkWirelessTransmitter transmitter && player.isSneaking()) {
                                 setTransmitter(transmitter, heldItem, blockMenu, player);
+                            } else if (slimefunItem instanceof NetworkAdvancedWirelessTransmitter transmitter && player.isSneaking()) {
+                                setAdvancedTransmitter(transmitter, heldItem, blockMenu, player);
                             } else if (slimefunItem instanceof NetworkWirelessReceiver && !player.isSneaking()) {
                                 setReceiver(heldItem, blockMenu, player);
                             }
@@ -83,6 +86,28 @@ public class NetworkWirelessConfigurator extends SlimefunItem {
 
         transmitter.addLinkedLocation(blockMenu.getBlock(), location);
         player.sendMessage(Theme.SUCCESS + "Set Transmitter's receiver location.");
+    }
+
+
+    private void setAdvancedTransmitter(@Nonnull NetworkAdvancedWirelessTransmitter transmitter,
+                                        @Nonnull ItemStack itemStack,
+                                        @Nonnull BlockMenu blockMenu,
+                                        @Nonnull Player player
+    ) {
+        final Location location = PersistentDataAPI.get(itemStack.getItemMeta(), TARGET_LOCATION, DataType.LOCATION);
+
+        if (location == null) {
+            player.sendMessage(Theme.ERROR + "No Wireless Receiver has been set.");
+            return;
+        }
+
+        if (location.getWorld() != blockMenu.getLocation().getWorld()) {
+            player.sendMessage(Theme.ERROR + "The Wireless Receiver is in a different world.");
+            return;
+        }
+
+        transmitter.addLinkedLocation(blockMenu.getBlock(), location);
+        player.sendMessage(Theme.SUCCESS + "Set Advanced Transmitter's receiver location.");
     }
 
     private void setReceiver(@Nonnull ItemStack itemStack, @Nonnull BlockMenu blockMenu, @Nonnull Player player) {
