@@ -11,6 +11,7 @@ public class ListenerManager {
     public ListenerManager() {
         addListener(new ExplosiveToolListener());
         addListener(new SyncListener());
+        addListener(new io.github.sefiraat.networks.slimefun.network.expansion.FacingPresetTool.PlaceListener());
     }
 
     private void addListener(Listener listener) {

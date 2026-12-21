@@ -13,6 +13,7 @@ import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedVacu
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedWirelessTransmitter;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkDirectionalMonitor;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkSuperPurger;
+import io.github.sefiraat.networks.slimefun.network.expansion.*;
 import io.github.sefiraat.networks.slimefun.network.transfer.SmartTransfer;
 import io.github.sefiraat.networks.slimefun.network.transfer.TransferMachine;
 import static io.github.sefiraat.networks.slimefun.network.transfer.TransferLayouts.*;
@@ -57,6 +58,7 @@ public class NetworksExpansionItems {
         setupBridges();
         setupAdvanced();
         setupTransfers();
+        setupExtras();
         for (SlimefunItem item : ITEMS) {
             item.register(plugin);
         }
@@ -466,6 +468,10 @@ public class NetworksExpansionItems {
     }
 
     private static ItemStack transfer(ItemGroup group, String id, Material material, String name, TransferMachine.Spec spec, ItemStack[] recipe) {
+        return transfer(group, id, material, name, spec, TYPE, recipe);
+    }
+
+    private static ItemStack transfer(ItemGroup group, String id, Material material, String name, TransferMachine.Spec spec, RecipeType type, ItemStack[] recipe) {
         final List<String> lore = new ArrayList<>();
         if (spec.whitelist()) {
             lore.add("Moves items from the machine it faces into");
@@ -495,7 +501,168 @@ public class NetworksExpansionItems {
         final SlimefunItemStack stack = Theme.themedSlimefunItemStack(
             P + id, new ItemStack(material), Theme.MACHINE, "Network " + name, lore.toArray(new String[0])
         );
-        return add(new TransferMachine(group, stack, TYPE, recipe, spec)).getItem();
+        return add(new TransferMachine(group, stack, type, recipe, spec)).getItem();
+    }
+
+    // endregion
+
+    // region Expansion workbench, power and tools
+
+    private static void setupExtras() {
+        final ItemGroup group = NetworksItemGroups.NETWORK_ADVANCED;
+        final ItemGroup tools = NetworksItemGroups.TOOLS;
+        final RecipeType ex = ExpansionWorkbench.TYPE;
+        final ItemStack opticGlass = NetworkSlimefunItems.OPTIC_GLASS.getItem();
+        final ItemStack cable = NetworkSlimefunItems.OPTIC_CABLE.getItem();
+        final ItemStack star = NetworkSlimefunItems.OPTIC_STAR.getItem();
+        final ItemStack radStar = NetworkSlimefunItems.RADIOACTIVE_OPTIC_STAR.getItem();
+        final ItemStack bridge = NetworkSlimefunItems.NETWORK_BRIDGE.getItem();
+        final ItemStack shard = NetworkSlimefunItems.SYNTHETIC_EMERALD_SHARD.getItem();
+        final ItemStack pusher = NetworkSlimefunItems.NETWORK_PUSHER.getItem();
+        final ItemStack grabber = NetworkSlimefunItems.NETWORK_GRABBER.getItem();
+        final ItemStack configurator = NetworkSlimefunItems.NETWORK_CONFIGURATOR.getItem();
+        final ItemStack grid = NetworkSlimefunItems.NETWORK_GRID.getItem();
+        final ItemStack monitor = NetworkSlimefunItems.NETWORK_MONITOR.getItem();
+        final ItemStack capacitor = NetworkSlimefunItems.NETWORK_CAPACITOR_1.getItem();
+        final ItemStack q0 = byId("NTW_QUANTUM_STORAGE_0");
+        final ItemStack hopper = new ItemStack(Material.HOPPER);
+        final ItemStack leather = new ItemStack(Material.LEATHER);
+
+        add(new ExpansionWorkbench(group, machine(P + "WORKBENCH", Material.BAMBOO_BLOCK, "Network Expansion Workbench",
+            "A crafting table for the newer",
+            "network machines and tools.",
+            "Carries a Quantum Storage's contents",
+            "into the storage it is upgraded to."
+        ), RecipeType.ENHANCED_CRAFTING_TABLE, ring(opticGlass, new ItemStack(Material.CRAFTING_TABLE))));
+
+        add(new NetworkQuantumStorage(group, Theme.themedSlimefunItemStack(
+            P + "ADVANCED_QUANTUM_STORAGE", new ItemStack(Material.AMETHYST_BLOCK), Theme.MACHINE,
+            "Network Advanced Quantum Storage",
+            "Stores " + NumberFormat.getIntegerInstance(Locale.US).format(NetworkQuantumStorage.SIZE_TIER_14) + " items",
+            "",
+            "Stores items in mass quantities within",
+            "a quantum singularity.",
+            "Keeps the contents of the storage",
+            "it is crafted from."
+        ), ex, plus(opticGlass, cable, byId("NTW_QUANTUM_STORAGE_14")), NetworkQuantumStorage.SIZE_TIER_14));
+
+        // Line power outlets: power the machines in a line in front of them
+        final String[] wools = {"WHITE", "LIGHT_GRAY", "GRAY", "BLACK", "BROWN", "RED", "ORANGE", "YELLOW", "LIME", "GREEN", "CYAN"};
+        final int[] rates = {64, 256, 1024, 4096, 32768, 262144, 2097152, 16777216, 134217728, 1073741824, Integer.MAX_VALUE};
+        final ItemStack[][] sides = {
+            null, null, null, null,
+            {SlimefunItems.ALUMINUM_BRONZE_INGOT.item(), SlimefunItems.SYNTHETIC_SAPPHIRE.item()},
+            {SlimefunItems.ALUMINUM_BRASS_INGOT.item(), SlimefunItems.SYNTHETIC_DIAMOND.item()},
+            {SlimefunItems.HARDENED_METAL_INGOT.item(), SlimefunItems.SYNTHETIC_EMERALD.item()},
+            {SlimefunItems.REINFORCED_ALLOY_INGOT.item(), SlimefunItems.POWER_CRYSTAL.item()},
+            {SlimefunItems.CARGO_MOTOR.item(), SlimefunItems.BLISTERING_INGOT_3.item()},
+            {SlimefunItems.CARGO_CONNECTOR_NODE.item(), SlimefunItems.BLISTERING_INGOT_3.item()},
+            {SlimefunItems.CARGO_MANAGER.item(), SlimefunItems.BLISTERING_INGOT_3.item()}
+        };
+        final ItemStack outlet1 = NetworkSlimefunItems.NETWORK_POWER_OUTLET_1.getItem();
+        ItemStack previous = null;
+        for (int i = 0; i < rates.length; i++) {
+            final ItemStack[] recipe;
+            if (i == 0) {
+                recipe = plus(star, outlet1, radStar);
+            } else if (sides[i] == null) {
+                recipe = new ItemStack[]{opticGlass, cable, opticGlass, cable, previous, cable, opticGlass, capacitor, opticGlass};
+            } else {
+                recipe = new ItemStack[]{opticGlass, sides[i][0], opticGlass, sides[i][1], previous, sides[i][1], opticGlass, sides[i][0], opticGlass};
+            }
+            final String rate = NumberFormat.getIntegerInstance(Locale.US).format(rates[i]);
+            previous = add(new LinePowerOutlet(group, machine(P + "LINE_POWER_OUTLET_" + (i + 1), Material.valueOf(wools[i] + "_WOOL"),
+                "Network Line Power Outlet " + (i + 1),
+                "Takes power from the network and gives it",
+                "to every machine in a line in front of it.",
+                "",
+                MessageFormat.format("{0}Rate: {1}{2} J per machine per tick", Theme.CLICK_INFO, Theme.PASSIVE, rate),
+                MessageFormat.format("{0}Reach: {1}up to 32 blocks", Theme.CLICK_INFO, Theme.PASSIVE)
+            ), ex, recipe, rates[i], 32)).getItem();
+        }
+
+        // Information
+        add(new NetworkInfoTool(tools, Theme.themedSlimefunItemStack(P + "INFO_TOOL", new ItemStack(Material.FEATHER), Theme.TOOL,
+            "Network Info Tool",
+            "Right click a network block to see",
+            "details about it and its network.",
+            "",
+            Theme.ERROR + "Admin only."
+        ), RecipeType.NULL, new ItemStack[9], true));
+        add(new NetworkInfoTool(tools, Theme.themedSlimefunItemStack(P + "STATUS_VIEWER", new ItemStack(Material.CLOCK), Theme.TOOL,
+            "Network Status Viewer",
+            "Right click a network block to see",
+            "a short report on its network."
+        ), ex, new ItemStack[]{shard, cable, shard, bridge, bridge, bridge, shard, cable, shard}, false));
+        add(new ItemDifferentiator(tools, machine(P + "ITEM_DIFFERENTER", Material.BOOKSHELF, "Network Item Differentiator",
+            "Put two items in to see",
+            "exactly how they differ."
+        ), ex, plus(opticGlass, bridge, opticGlass)));
+
+        // Tools
+        add(new CargoNodeQuickTool(tools, Theme.themedSlimefunItemStack(P + "CARGO_NODE_QUICK_TOOL", new ItemStack(Material.BONE), Theme.TOOL,
+            "Cargo Node Quick Tool",
+            "Copies the settings of a cargo node",
+            "and pastes them onto others.",
+            "",
+            MessageFormat.format("{0}Shift + Right click: {1}copy", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Right click: {1}paste (uses filter items", Theme.CLICK_INFO, Theme.PASSIVE),
+            Theme.PASSIVE + "from your inventory)"
+        ), RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[]{
+            leather, SlimefunItems.SOLAR_PANEL.item(), leather,
+            leather, SlimefunItems.ANDROID_MEMORY_CORE.item(), leather,
+            SlimefunItems.ADVANCED_CIRCUIT_BOARD.item(), SlimefunItems.SMALL_CAPACITOR.item(), SlimefunItems.ADVANCED_CIRCUIT_BOARD.item()
+        }));
+        add(new FacingPresetTool(tools, machine(P + "FACING_PRESETTER", Material.GLASS, "Network Facing Preset Tool",
+            "Put network machines in and pick a",
+            "direction. When placed, they face",
+            "that direction right away."
+        ), ex, new ItemStack[]{bridge, bridge, bridge, configurator, bridge, configurator, bridge, bridge, bridge}));
+        add(new OffsetTool(group, machine(P + "OFFSETTER", Material.GRINDSTONE, "Network Offset Tool",
+            "Moves items from the block it is attached",
+            "to into the block on its other side,",
+            "shifting each item's slot by the offset."
+        ), ex, new ItemStack[]{null, cable, null, hopper, monitor, hopper, null, cable, null}));
+
+        // Dual machine
+        add(new DualMachine(group, machine(P + "DUE_MACHINE", Material.TARGET, "Network Dual Machine",
+            "Set item templates in the top row.",
+            "Moves exact batches of the templates",
+            "from the input rows to the output rows."
+        ), ex, new ItemStack[]{pusher, grabber, pusher, grabber, bridge, grabber, pusher, grabber, pusher}));
+        add(new DualMachineConfigurator(tools, Theme.themedSlimefunItemStack(P + "DUE_MACHINE_CONFIGURATOR", new ItemStack(Material.BLAZE_ROD), Theme.TOOL,
+            "Network Dual Machine Configurator",
+            "Copies the templates of a Dual Machine",
+            "and pastes them onto others.",
+            "",
+            MessageFormat.format("{0}Shift + Right click: {1}copy", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Right click: {1}paste (uses template items", Theme.CLICK_INFO, Theme.PASSIVE),
+            Theme.PASSIVE + "from your inventory)"
+        ), ex, plus(q0, bridge, configurator)));
+
+        // Managers and viewers
+        add(new QuantumManager(group, machine(P + "QUANTUM_MANAGER", Material.NETHER_WART_BLOCK, "Network Quantum Manager",
+            "Lists every Quantum Storage on the",
+            "network that a monitor can see.",
+            "Click one to open it; shift click to pin it."
+        ), ex, new ItemStack[]{bridge, q0, bridge, bridge, q0, bridge, bridge, q0, bridge}));
+        add(new ItemFlowViewer(group, machine(P + "ITEM_FLOW_VIEWER", Material.GLOWSTONE, "Network Item Flow Viewer",
+            "Shows the items that recently went",
+            "into and out of the network."
+        ), ex, new ItemStack[]{bridge, grid, bridge, bridge, grid, bridge, bridge, grid, bridge}));
+
+        // Improved grabber: a whitelisted grabber, crafted from one
+        transfer(group, "BETTER_GRABBER", Material.PINK_STAINED_GLASS, "Improved Grabber",
+            whitelist(1, false), ex, plus(star, grabber, byId(P + "WHITELISTED_TRANSFER_GRABBER")));
+    }
+
+    private static ItemStack byId(String id) {
+        for (SlimefunItem item : ITEMS) {
+            if (item.getId().equals(id)) {
+                return item.getItem();
+            }
+        }
+        throw new IllegalStateException("Item not set up yet: " + id);
     }
 
     // endregion

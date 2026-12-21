@@ -76,7 +76,7 @@ public class NetworkQuantumWorkbench extends SlimefunItem {
             @Override
             public void init() {
                 drawBackground(BACKGROUND_SLOTS);
-                addItem(CRAFT_SLOT, CRAFT_BUTTON_STACK, (p, slot, item, action) -> false);
+                addItem(CRAFT_SLOT, getCraftButton(), (p, slot, item, action) -> false);
             }
 
             @Override
@@ -124,7 +124,7 @@ public class NetworkQuantumWorkbench extends SlimefunItem {
         ItemStack crafted = null;
 
         // Go through each recipe, test and set the ItemStack if found
-        for (Map.Entry<ItemStack[], ItemStack> entry : RECIPES.entrySet()) {
+        for (Map.Entry<ItemStack[], ItemStack> entry : getRecipes().entrySet()) {
             if (testRecipe(inputs, entry.getKey())) {
                 crafted = entry.getValue().clone();
                 break;
@@ -181,6 +181,19 @@ public class NetworkQuantumWorkbench extends SlimefunItem {
                 menu.dropItems(menu.getLocation(), OUTPUT_SLOT);
             }
         };
+    }
+
+    /**
+     * The recipes this workbench crafts. Subclasses with their own recipe type return their own map.
+     */
+    @Nonnull
+    protected Map<ItemStack[], ItemStack> getRecipes() {
+        return RECIPES;
+    }
+
+    @Nonnull
+    protected ItemStack getCraftButton() {
+        return CRAFT_BUTTON_STACK;
     }
 
     public static void addRecipe(ItemStack[] input, ItemStack output) {

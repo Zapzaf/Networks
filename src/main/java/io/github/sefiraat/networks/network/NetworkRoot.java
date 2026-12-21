@@ -63,6 +63,7 @@ public class NetworkRoot extends NetworkNode {
     private final Set<Location> inputOnlyMonitors = ConcurrentHashMap.newKeySet();
     private final Set<Location> outputOnlyMonitors = ConcurrentHashMap.newKeySet();
     private final Set<Location> advancedGreedyBlocks = ConcurrentHashMap.newKeySet();
+    private final Set<Location> flowViewers = ConcurrentHashMap.newKeySet();
 
     private Set<BarrelIdentity> barrels = null;
     private Set<BarrelIdentity> inputOnlyBarrels = null;
@@ -107,6 +108,7 @@ public class NetworkRoot extends NetworkNode {
             case INPUT_ONLY_MONITOR -> inputOnlyMonitors.add(location);
             case OUTPUT_ONLY_MONITOR -> outputOnlyMonitors.add(location);
             case ADVANCED_GREEDY_BLOCK -> advancedGreedyBlocks.add(location);
+            case FLOW_VIEWER -> flowViewers.add(location);
         }
     }
 
@@ -572,6 +574,15 @@ public class NetworkRoot extends NetworkNode {
      */
     @Nullable
     public ItemStack getItemStack(@Nonnull ItemRequest request) {
+        final ItemStack taken = getItemStack0(request);
+        if (taken != null && !flowViewers.isEmpty()) {
+            ItemFlowRecorder.record(controller, taken, -taken.getAmount());
+        }
+        return taken;
+    }
+
+    @Nullable
+    private ItemStack getItemStack0(@Nonnull ItemRequest request) {
         ItemStack stackToReturn = null;
 
         // Cells first
@@ -889,6 +900,20 @@ public class NetworkRoot extends NetworkNode {
     }
 
     public void addItemStack(@Nonnull ItemStack incoming) {
+        if (flowViewers.isEmpty() || incoming.getType().isAir()) {
+            addItemStack0(incoming);
+            return;
+        }
+        final ItemStack copy = incoming.clone();
+        final int before = incoming.getAmount();
+        addItemStack0(incoming);
+        final int added = before - incoming.getAmount();
+        if (added > 0) {
+            ItemFlowRecorder.record(controller, copy, added);
+        }
+    }
+
+    private void addItemStack0(@Nonnull ItemStack incoming) {
         // Run for matching greedy blocks
         for (BlockMenu blockMenu : getGreedyBlocks()) {
             final ItemStack template = blockMenu.getItemInSlot(NetworkGreedyBlock.TEMPLATE_SLOT);
@@ -1027,7 +1052,7 @@ public class NetworkRoot extends NetworkNode {
     }
 
     public void removeRootPower(long power) {
-        int removed = 0;
+        long removed = 0;
         for (Location node : powerNodes) {
             final SlimefunItem item = BlockStorage.check(node);
             if (item instanceof NetworkPowerNode powerNode) {
@@ -1037,7 +1062,8 @@ public class NetworkRoot extends NetworkNode {
                 }
                 final int toRemove = (int) Math.min(power - removed, charge);
                 powerNode.removeCharge(node, toRemove);
-                this.rootPower -= power;
+                // Only what this node actually gave up (was: the whole request, once per node)
+                this.rootPower -= toRemove;
                 removed = removed + toRemove;
             }
             if (removed >= power) {

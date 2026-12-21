@@ -25,5 +25,11 @@ public enum NodeType {
     WIRELESS_RECEIVER,
     INPUT_ONLY_MONITOR,
     OUTPUT_ONLY_MONITOR,
-    ADVANCED_GREEDY_BLOCK
+    ADVANCED_GREEDY_BLOCK,
+    // Expansion blocks with no special role in the network: they only need to be connected
+    QUANTUM_MANAGER,
+    FLOW_VIEWER,
+    CRAFTER_MANAGER,
+    DRAWER_MANAGER,
+    SWITCHING_MONITOR
 }
