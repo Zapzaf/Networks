@@ -13,6 +13,7 @@ import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedVacu
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedWirelessTransmitter;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkDirectionalMonitor;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkSuperPurger;
+import io.github.sefiraat.networks.slimefun.network.crafting.*;
 import io.github.sefiraat.networks.slimefun.network.expansion.*;
 import io.github.sefiraat.networks.slimefun.network.grid.HangingGridNewStyle;
 import io.github.sefiraat.networks.slimefun.network.grid.NetworkCraftingGridNewStyle;
@@ -63,6 +64,7 @@ public class NetworksExpansionItems {
         setupAdvanced();
         setupTransfers();
         setupExtras();
+        setupCrafting();
         for (SlimefunItem item : ITEMS) {
             item.register(plugin);
         }
@@ -706,6 +708,122 @@ public class NetworksExpansionItems {
             }
         }
         throw new IllegalStateException("Item not set up yet: " + id);
+    }
+
+    // endregion
+
+    // region Machine blueprints, encoders and auto crafters
+
+    private static void setupCrafting() {
+        final ItemGroup group = NetworksItemGroups.NETWORK_ADVANCED;
+        final RecipeType ex = ExpansionWorkbench.TYPE;
+        final ItemStack opticGlass = NetworkSlimefunItems.OPTIC_GLASS.getItem();
+        final ItemStack bridge = NetworkSlimefunItems.NETWORK_BRIDGE.getItem();
+        final ItemStack blankBlueprint = NetworkSlimefunItems.CRAFTING_BLUEPRINT.getItem();
+        final ItemStack encoder = NetworkSlimefunItems.NETWORK_RECIPE_ENCODER.getItem();
+        final ItemStack autoCrafter = NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem();
+        final ItemStack autoCrafterWithholding = NetworkSlimefunItems.NETWORK_AUTO_CRAFTER_WITHHOLDING.getItem();
+        final ItemStack nanobots = NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem();
+        final ItemStack presence = NetworkSlimefunItems.INTERDIMENSIONAL_PRESENCE.getItem();
+
+        // kind, ID part, blueprint dye, encoder, auto, auto withholding, machine item
+        final Object[][] kinds = {
+            {RecipeKind.MAGIC_WORKBENCH, "MAGIC_WORKBENCH", Material.RED_DYE, Material.LODESTONE, Material.BOOKSHELF, Material.CHISELED_BOOKSHELF, SlimefunItems.MAGIC_WORKBENCH.item()},
+            {RecipeKind.ARMOR_FORGE, "ARMOR_FORGE", Material.ORANGE_DYE, Material.FLETCHING_TABLE, Material.SMITHING_TABLE, Material.CARTOGRAPHY_TABLE, SlimefunItems.ARMOR_FORGE.item()},
+            {RecipeKind.SMELTERY, "SMELTERY", Material.YELLOW_DYE, Material.SHROOMLIGHT, Material.FURNACE, Material.BLAST_FURNACE, SlimefunItems.SMELTERY.item()},
+            {RecipeKind.QUANTUM_WORKBENCH, "QUANTUM_WORKBENCH", Material.LIME_DYE, Material.WET_SPONGE, Material.BRAIN_CORAL_BLOCK, Material.DRIED_KELP_BLOCK, NetworkSlimefunItems.NETWORK_QUANTUM_WORKBENCH.getItem()},
+            {RecipeKind.ANCIENT_ALTAR, "ANCIENT_ALTAR", Material.CYAN_DYE, Material.BEACON, Material.ENCHANTING_TABLE, Material.CALIBRATED_SCULK_SENSOR, SlimefunItems.ANCIENT_ALTAR.item()},
+            {RecipeKind.EXPANSION_WORKBENCH, "EXPANSION_WORKBENCH", Material.BROWN_DYE, Material.SEA_LANTERN, Material.FIRE_CORAL_BLOCK, Material.HORN_CORAL_BLOCK, byId(P + "WORKBENCH")},
+            {RecipeKind.COMPRESSOR, "COMPRESSOR", Material.PINK_DYE, Material.PISTON, Material.COMPOSTER, Material.JUKEBOX, SlimefunItems.COMPRESSOR.item()},
+            {RecipeKind.GRIND_STONE, "GRIND_STONE", Material.MAGENTA_DYE, Material.LOOM, Material.DROPPER, Material.DISPENSER, SlimefunItems.GRIND_STONE.item()},
+            {RecipeKind.JUICER, "JUICER", Material.LIGHT_BLUE_DYE, Material.VERDANT_FROGLIGHT, Material.MOSS_BLOCK, Material.MUD, SlimefunItems.JUICER.item()},
+            {RecipeKind.ORE_CRUSHER, "ORE_CRUSHER", Material.GRAY_DYE, Material.CAULDRON, Material.RAW_IRON_BLOCK, Material.RAW_GOLD_BLOCK, SlimefunItems.ORE_CRUSHER.item()},
+            {RecipeKind.PRESSURE_CHAMBER, "PRESSURE_CHAMBER", Material.LIGHT_GRAY_DYE, Material.STICKY_PISTON, Material.SMOOTH_STONE, Material.SMOOTH_SANDSTONE, SlimefunItems.PRESSURE_CHAMBER.item()},
+        };
+
+        for (Object[] row : kinds) {
+            final RecipeKind kind = (RecipeKind) row[0];
+            final String id = (String) row[1];
+            final String name = kind.getDisplayName();
+            final ItemStack machineItem = (ItemStack) row[6];
+
+            final SlimefunItemStack blueprintStack = Theme.themedSlimefunItemStack(P + id + "_BLUEPRINT", new ItemStack((Material) row[2]), Theme.TOOL,
+                name + " Blueprint",
+                "Holds one " + name + " recipe for the",
+                "network auto crafters. Blank until",
+                "written by a " + name + " Recipe Encoder."
+            );
+            final TypedBlueprint blueprint = add(new TypedBlueprint(group, blueprintStack, ex,
+                new ItemStack[]{null, blankBlueprint, null, blankBlueprint, machineItem, blankBlueprint, null, blankBlueprint, null},
+                StackUtils.getAsQuantity(blueprintStack.item(), 4), kind));
+            final ItemStack bp = blueprint.getItem();
+
+            final TypedEncoder typedEncoder = add(new TypedEncoder(group, machine(P + id + "_RECIPE_ENCODER", (Material) row[3],
+                name + " Recipe Encoder",
+                "Writes a " + name + " recipe onto",
+                "a blank " + name + " Blueprint.",
+                "Uses network power."
+            ), ex, new ItemStack[]{opticGlass, machineItem, opticGlass, bp, encoder, bp, opticGlass, machineItem, opticGlass}, kind));
+
+            final TypedAutoCrafter auto = add(new TypedAutoCrafter(group, machine(P + "AUTO_" + id, (Material) row[4],
+                "Network Auto " + name,
+                "Crafts the " + name + " recipe on its",
+                "blueprint with items from the network.",
+                "The output goes into the network."
+            ), ex, new ItemStack[]{opticGlass, bp, opticGlass, machineItem, autoCrafter, machineItem, opticGlass, bp, opticGlass}, kind, 64, false, false));
+            final TypedAutoCrafter autoWithholding = add(new TypedAutoCrafter(group, machine(P + "AUTO_" + id + "_WITHHOLDING", (Material) row[5],
+                "Network Auto " + name + " (Withholding)",
+                "Crafts the " + name + " recipe on its",
+                "blueprint with items from the network.",
+                "Keeps the output for cargo to take."
+            ), ex, new ItemStack[]{opticGlass, bp, opticGlass, machineItem, autoCrafterWithholding, machineItem, opticGlass, bp, opticGlass}, kind, 128, true, false));
+
+            add(new TypedAutoCrafter(group, machine(P + "ADVANCED_AUTO_" + id, (Material) row[4],
+                "Network Advanced Auto " + name,
+                "Stack identical blueprints to set the",
+                "batch: up to 64 crafts each cycle,",
+                "stopping at one full output stack.",
+                "The output goes into the network."
+            ), ex, new ItemStack[]{auto.getItem(), nanobots, auto.getItem(), nanobots, presence, nanobots, auto.getItem(), typedEncoder.getItem(), auto.getItem()},
+                kind, 64, false, true));
+            add(new TypedAutoCrafter(group, machine(P + "ADVANCED_AUTO_" + id + "_WITHHOLDING", (Material) row[5],
+                "Network Advanced Auto " + name + " (Withholding)",
+                "Stack identical blueprints to set the",
+                "batch: up to 64 crafts each cycle,",
+                "stopping at one full output stack.",
+                "Keeps the output for cargo to take."
+            ), ex, new ItemStack[]{autoWithholding.getItem(), nanobots, autoWithholding.getItem(), nanobots, presence, nanobots, autoWithholding.getItem(), typedEncoder.getItem(), autoWithholding.getItem()},
+                kind, 128, true, true));
+        }
+
+        // Crafting table recipes, from the Network Crafting Blueprint
+        add(new TypedAutoCrafter(group, machine(P + "ADVANCED_AUTO_CRAFTING", Material.CRAFTING_TABLE,
+            "Network Advanced Auto Crafter",
+            "Uses Network Crafting Blueprints.",
+            "Stack identical blueprints to set the",
+            "batch: up to 64 crafts each cycle,",
+            "stopping at one full output stack."
+        ), ex, new ItemStack[]{autoCrafter, nanobots, autoCrafter, nanobots, presence, nanobots, autoCrafter, encoder, autoCrafter}, null, 64, false, true));
+        add(new TypedAutoCrafter(group, machine(P + "ADVANCED_AUTO_CRAFTING_WITHHOLDING", Material.CRAFTING_TABLE,
+            "Network Advanced Auto Crafter (Withholding)",
+            "Uses Network Crafting Blueprints.",
+            "Stack identical blueprints to set the",
+            "batch: up to 64 crafts each cycle.",
+            "Keeps the output for cargo to take."
+        ), ex, new ItemStack[]{autoCrafterWithholding, nanobots, autoCrafterWithholding, nanobots, presence, nanobots, autoCrafterWithholding, encoder, autoCrafterWithholding},
+            null, 128, true, true));
+
+        add(new CrafterManager(group, machine(P + "CRAFTER_MANAGER", Material.CRAFTING_TABLE,
+            "Network Crafter Manager",
+            "Lists every auto crafter on the",
+            "network and what it makes.",
+            "Click one to open it."
+        ), ex, new ItemStack[]{bridge, autoCrafter, bridge, bridge, autoCrafter, bridge, bridge, autoCrafter, bridge}));
+        add(new BlueprintDecoder(group, machine(P + "BLUEPRINT_DECODER", Material.DEEPSLATE_TILES,
+            "Network Blueprint Decoder",
+            "Shows the recipe stored on any",
+            "network blueprint."
+        ), ex, ring(encoder, new ItemStack(Material.DIAMOND))));
     }
 
     // endregion

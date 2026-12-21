@@ -56,6 +56,11 @@ public class ExpansionWorkbench extends NetworkQuantumWorkbench {
         return CRAFT_BUTTON;
     }
 
+    @Nonnull
+    public static Map<ItemStack[], ItemStack> getExpansionRecipes() {
+        return java.util.Collections.unmodifiableMap(RECIPES);
+    }
+
     public static void addExpansionRecipe(ItemStack[] input, ItemStack output) {
         RECIPES.put(input, output);
     }

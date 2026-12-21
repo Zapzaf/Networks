@@ -196,6 +196,14 @@ public class NetworkQuantumWorkbench extends SlimefunItem {
         return CRAFT_BUTTON_STACK;
     }
 
+    /**
+     * All Quantum Workbench recipes (read only).
+     */
+    @Nonnull
+    public static Map<ItemStack[], ItemStack> getQuantumRecipes() {
+        return java.util.Collections.unmodifiableMap(RECIPES);
+    }
+
     public static void addRecipe(ItemStack[] input, ItemStack output) {
         RECIPES.put(input, output);
     }
