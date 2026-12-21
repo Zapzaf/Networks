@@ -61,6 +61,12 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
         setupMetrics();
     }
 
+    @Override
+    public void onDisable() {
+        // Cargo Storage Units keep changes in memory between Slimefun ticks: write them before Slimefun saves
+        io.github.sefiraat.networks.slimefun.network.storage.CargoStorageUnit.flushAll();
+    }
+
     public void tryUpdate() {
         if (getConfig().getBoolean("auto-update") && getDescription().getVersion().startsWith("Dev")) {
             new BlobBuildUpdater(this, getFile(), "Networks", "Dev").start();

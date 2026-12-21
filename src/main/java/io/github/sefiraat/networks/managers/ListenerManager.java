@@ -13,6 +13,7 @@ public class ListenerManager {
         addListener(new SyncListener());
         addListener(new io.github.sefiraat.networks.slimefun.network.expansion.FacingPresetTool.PlaceListener());
         addListener(new io.github.sefiraat.networks.slimefun.network.grid.HangingGridNewStyle.FrameListener());
+        addListener(new io.github.sefiraat.networks.slimefun.network.storage.SwitchingMonitor.FrameListener());
     }
 
     private void addListener(Listener listener) {

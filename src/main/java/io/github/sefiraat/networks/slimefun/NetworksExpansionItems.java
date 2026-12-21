@@ -16,6 +16,15 @@ import io.github.sefiraat.networks.slimefun.network.advanced.NetworkSuperPurger;
 import io.github.sefiraat.networks.slimefun.network.crafting.*;
 import io.github.sefiraat.networks.slimefun.network.expansion.*;
 import io.github.sefiraat.networks.slimefun.network.grid.HangingGridNewStyle;
+import io.github.sefiraat.networks.slimefun.network.storage.CargoStorageUnit;
+import io.github.sefiraat.networks.slimefun.network.storage.DrawerManager;
+import io.github.sefiraat.networks.slimefun.network.storage.ItemMover;
+import io.github.sefiraat.networks.slimefun.network.storage.StorageUnitTier;
+import io.github.sefiraat.networks.slimefun.network.storage.StorageUpgradeTable;
+import io.github.sefiraat.networks.slimefun.network.storage.SwitchingMonitor;
+
+
+import org.bukkit.inventory.meta.ItemMeta;
 import io.github.sefiraat.networks.slimefun.network.grid.NetworkCraftingGridNewStyle;
 import io.github.sefiraat.networks.slimefun.network.grid.NetworkGridNewStyle;
 import io.github.sefiraat.networks.slimefun.network.grid.SmartCraftingGridNewStyle;
@@ -65,6 +74,7 @@ public class NetworksExpansionItems {
         setupTransfers();
         setupExtras();
         setupCrafting();
+        setupStorage();
         for (SlimefunItem item : ITEMS) {
             item.register(plugin);
         }
@@ -824,6 +834,146 @@ public class NetworksExpansionItems {
             "Shows the recipe stored on any",
             "network blueprint."
         ), ex, ring(encoder, new ItemStack(Material.DIAMOND))));
+    }
+
+    // endregion
+
+    // region Cargo Storage Units
+
+    private static final String[] UNIT_SKINS = {
+        "f2cda05ea5d9cca70207a8b29fde1c9696c7527c62e599e3da2d275f20e0ba9b",
+        "4a627255431665fe1dbbb49c82165d699f3066208495ea3569bdfe0d0b57007d",
+        "debf6be82e823e582ff8f45e01cf51751734d9a776cff514e88ea26d4973bbf0",
+        "8e4ebefefa8cb3c5860ac8412659e123ba154d4b7096c3b123c0d1fca63c9799",
+        "d548046dd6fa07730c3fbb4ecbe5c1a340629744806f8814653d6aa75a9032c4",
+        "57b8324d1b29efd667bfbd69134e7d8917110791b81baf80fdb6e2c207afe181",
+        "5f561b8112b64fb01d9b65ebdd3bc985572d02306b42afe89cc82b9a5c65c37d",
+        "696b6c77f2c1133f6df736ef2d8c52d47f58487c23e8480ef79e0d60a289f58",
+        "6f568dd80820657554f9b45db031d22cd9b7d161c1982773b1b35854c9939824",
+        "45e15d15d608a86372bb5c3d10b06e628c87ed31009ad3891c5922b3fbd86771",
+        "eca4130f68c71172be032b2fcb2d0ace7ffb143f375709a7f5a2bc84f6f9fbd3",
+        "2544b09d559cebb406b722700f3bd37cb16d28d2f6814b583c64270084bc68b3",
+        "e7bc251a6cb0d6d9f05c5711911a6ec24b209dbe64267901a4b03761debcf738"
+    };
+
+    /**
+     * A player head with a texture from textures.minecraft.net, through Paper's profile API
+     * (dough's skin helper no longer loads on 26.3).
+     */
+    private static ItemStack texturedHead(String hash) {
+        final ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        final org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) head.getItemMeta();
+        final com.destroystokyo.paper.profile.PlayerProfile profile = org.bukkit.Bukkit.createProfile(
+            java.util.UUID.nameUUIDFromBytes(hash.getBytes(java.nio.charset.StandardCharsets.UTF_8)), "NetworksUnit");
+        final String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}";
+        profile.setProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures",
+            java.util.Base64.getEncoder().encodeToString(json.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        meta.setPlayerProfile(profile);
+        head.setItemMeta(meta);
+        return head;
+    }
+
+    private static void setupStorage() {
+        final ItemGroup group = NetworksItemGroups.NETWORK_QUANTUMS;
+        final RecipeType ex = ExpansionWorkbench.TYPE;
+        final RecipeType up = StorageUpgradeTable.TYPE;
+        final ItemStack cable = NetworkSlimefunItems.OPTIC_CABLE.getItem();
+        final ItemStack opticGlass = NetworkSlimefunItems.OPTIC_GLASS.getItem();
+        final ItemStack bridge = NetworkSlimefunItems.NETWORK_BRIDGE.getItem();
+        final ItemStack nanobots = NetworkSlimefunItems.SIMPLE_NANOBOTS.getItem();
+        final ItemStack star = NetworkSlimefunItems.OPTIC_STAR.getItem();
+        final ItemStack radStar = NetworkSlimefunItems.RADIOACTIVE_OPTIC_STAR.getItem();
+        final ItemStack q1 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_1.getItem();
+        final ItemStack q2 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_2.getItem();
+        final ItemStack q3 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_3.getItem();
+        final ItemStack q4 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_4.getItem();
+        final ItemStack q5 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_5.getItem();
+        final ItemStack q6 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_6.getItem();
+        final ItemStack q7 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_7.getItem();
+        final ItemStack q8 = NetworkSlimefunItems.NETWORK_QUANTUM_STORAGE_8.getItem();
+        final ItemStack q9 = byId("NTW_QUANTUM_STORAGE_9");
+        final ItemStack q10 = byId("NTW_QUANTUM_STORAGE_10");
+
+        add(new StorageUpgradeTable(group, machine(P + "STORAGE_UPGRADE_TABLE", Material.SMITHING_TABLE,
+            "Network Storage Upgrade Table",
+            "Upgrades Cargo Storage Units.",
+            "The unit in the middle of a recipe",
+            "keeps its contents."
+        ), ex, new ItemStack[]{opticGlass, nanobots, opticGlass, nanobots, NetworkSlimefunItems.NETWORK_QUANTUM_WORKBENCH.getItem(), nanobots, opticGlass, nanobots, opticGlass}));
+
+        // Each tier: {side items, corner items}; the previous unit goes in the middle
+        final ItemStack[][] materials = {
+            {null, null},
+            {opticGlass, q9},
+            {opticGlass, q10},
+            {SlimefunItems.BOOSTED_URANIUM.item(), q1},
+            {SlimefunItems.NETHER_ICE.item(), q2},
+            {SlimefunItems.FUEL_BUCKET.item(), q3},
+            {star, q3},
+            {radStar, q3},
+            {opticGlass, q4},
+            {opticGlass, q4},
+            {opticGlass, q5},
+            {q8, q6},
+            {q8, q7}
+        };
+        final NumberFormat format = NumberFormat.getIntegerInstance(Locale.US);
+        ItemStack previous = null;
+        for (StorageUnitTier tier : StorageUnitTier.values()) {
+            final int n = tier.getNumber();
+            final String[] lore = {
+                "Holds " + tier.getTypes() + " item types,",
+                "up to " + format.format(tier.getMaxEach()) + " of each.",
+                "Point a Network Monitor at it to",
+                "use it from the network.",
+                "Keeps its contents when broken."
+            };
+            final ItemStack[] recipe = n == 1
+                ? new ItemStack[]{cable, cable, cable, q1, bridge, q1, cable, cable, cable}
+                : cross(materials[n - 1][1], materials[n - 1][0], previous);
+            final CargoStorageUnit unit = add(new CargoStorageUnit(group, machine(P + "CARGO_STORAGE_UNIT_" + n, Material.CHISELED_BOOKSHELF,
+                "Network Cargo Storage Unit " + n, lore), up, recipe, tier));
+            final ItemStack head = texturedHead(UNIT_SKINS[n - 1]);
+            add(new CargoStorageUnit(group, Theme.themedSlimefunItemStack(P + "CARGO_STORAGE_UNIT_" + n + "_MODEL", head, Theme.MACHINE,
+                "Network Cargo Storage Unit " + n + " (Model)", lore), ex, ring(cable, unit.getItem()), tier));
+            previous = unit.getItem();
+        }
+
+        final ItemStack unit1 = byId(P + "CARGO_STORAGE_UNIT_1");
+        add(new DrawerManager(NetworksItemGroups.NETWORK_ADVANCED, machine(P + "DRAWER_MANAGER", Material.WARPED_WART_BLOCK,
+            "Network Drawer Manager",
+            "Lists every Cargo Storage Unit on the",
+            "network that a monitor can see.",
+            "Click one to open it; shift click to pin it."
+        ), ex, new ItemStack[]{bridge, unit1, bridge, bridge, unit1, bridge, bridge, unit1, bridge}));
+
+        final ItemStack moverBase = new ItemStack(Material.DEBUG_STICK);
+        final ItemMeta moverMeta = moverBase.getItemMeta();
+        moverMeta.setMaxStackSize(1);
+        moverBase.setItemMeta(moverMeta);
+        add(new ItemMover(NetworksItemGroups.TOOLS, Theme.themedSlimefunItemStack(P + "ITEM_MOVER", moverBase, Theme.TOOL,
+            "Network Item Mover",
+            "Carries one item type in any amount,",
+            "to move whole contents between Cargo",
+            "Storage Units and Quantum Storages.",
+            "",
+            MessageFormat.format("{0}Sneak + Right click: {1}take from a storage", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Right click: {1}put into a storage", Theme.CLICK_INFO, Theme.PASSIVE)
+        ), ex, new ItemStack[]{q8, byId(P + "ADVANCED_IMPORT"), q8, byId(P + "ADVANCED_EXPORT"),
+            NetworkSlimefunItems.NETWORK_WIRELESS_CONFIGURATOR.getItem(), byId(P + "ADVANCED_EXPORT"), q8, byId(P + "ADVANCED_IMPORT"), q8}));
+
+        final ItemStack monitor = NetworkSlimefunItems.NETWORK_MONITOR.getItem();
+        add(new SwitchingMonitor(NetworksItemGroups.NETWORK_ADVANCED, machine(P + "SWITCHING_MONITOR", Material.ITEM_FRAME,
+            "Network Switching Monitor",
+            "Hang it on a network block: it shows",
+            "one item and how many the network has.",
+            "",
+            MessageFormat.format("{0}Right click with an item: {1}show that item", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Right click, empty hand: {1}take a stack", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Right click holding it: {1}put it in", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Sneak: {1}fill / empty your inventory", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Sneak + hit: {1}take it down", Theme.CLICK_INFO, Theme.PASSIVE)
+        ), ex, new ItemStack[]{monitor, monitor, monitor, bridge, NetworkSlimefunItems.NETWORK_GRID.getItem(), bridge, monitor, monitor, monitor}));
     }
 
     // endregion

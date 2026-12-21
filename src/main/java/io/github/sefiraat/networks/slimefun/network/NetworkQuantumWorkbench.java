@@ -154,6 +154,10 @@ public class NetworkQuantumWorkbench extends SlimefunItem {
                 }
             }
 
+            if (oldQuantum instanceof io.github.sefiraat.networks.slimefun.network.storage.CargoStorageUnit) {
+                io.github.sefiraat.networks.slimefun.network.storage.CargoStorageUnit.carryOver(coreItem, crafted);
+            }
+
             menu.pushItem(crafted, OUTPUT_SLOT);
             for (int recipeSlot : RECIPE_SLOTS) {
                 if (menu.getItemInSlot(recipeSlot) != null) {

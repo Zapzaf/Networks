@@ -11,6 +11,8 @@ import io.github.sefiraat.networks.slimefun.network.NetworkDirectional;
 import io.github.sefiraat.networks.slimefun.network.NetworkGreedyBlock;
 import io.github.sefiraat.networks.slimefun.network.NetworkPowerNode;
 import io.github.sefiraat.networks.slimefun.network.NetworkQuantumStorage;
+import io.github.sefiraat.networks.slimefun.network.storage.CargoStorageUnit;
+import io.github.sefiraat.networks.slimefun.network.storage.StorageUnitData;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedGreedyBlock;
 import io.github.sefiraat.networks.utils.StackUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
@@ -67,6 +69,7 @@ public class NetworkRoot extends NetworkNode {
 
     private Set<BarrelIdentity> barrels = null;
     private Set<BarrelIdentity> inputOnlyBarrels = null;
+    private java.util.List<StorageUnitData> inputStorageUnits = null;
     private Set<BarrelIdentity> outputOnlyBarrels = null;
 
     private long rootPower = 0;
@@ -396,6 +399,52 @@ public class NetworkRoot extends NetworkNode {
         return locations;
     }
 
+    /**
+     * Cargo Storage Units that take items: behind normal monitors, then Input Only Monitors.
+     */
+    @Nonnull
+    public java.util.List<StorageUnitData> getInputStorageUnits() {
+        if (this.inputStorageUnits == null) {
+            final Set<Location> locations = new java.util.LinkedHashSet<>();
+            collectStorageUnits(this.monitors, locations);
+            collectStorageUnits(this.inputOnlyMonitors, locations);
+            final java.util.List<StorageUnitData> units = new java.util.ArrayList<>();
+            for (Location location : locations) {
+                final StorageUnitData data = CargoStorageUnit.getData(location);
+                if (data != null) {
+                    units.add(data);
+                }
+            }
+            this.inputStorageUnits = units;
+        }
+        return this.inputStorageUnits;
+    }
+
+    /**
+     * Every Cargo Storage Unit a monitor of this network points at.
+     */
+    @Nonnull
+    public Set<Location> getStorageUnitLocations() {
+        final Set<Location> locations = new java.util.LinkedHashSet<>();
+        collectStorageUnits(this.monitors, locations);
+        collectStorageUnits(this.inputOnlyMonitors, locations);
+        collectStorageUnits(this.outputOnlyMonitors, locations);
+        return locations;
+    }
+
+    private void collectStorageUnits(@Nonnull Set<Location> monitorLocations, @Nonnull Set<Location> into) {
+        for (Location monitor : monitorLocations) {
+            final BlockFace face = NetworkDirectional.getSelectedFace(monitor);
+            if (face == null) {
+                continue;
+            }
+            final Location target = monitor.clone().add(face.getDirection());
+            if (BlockStorage.check(target) instanceof CargoStorageUnit) {
+                into.add(target);
+            }
+        }
+    }
+
     @Nonnull
     private Set<BarrelIdentity> collectBarrels(@Nonnull Set<Location> monitorLocations, @Nonnull Set<Location> addedLocations) {
         final Set<BarrelIdentity> barrelSet = ConcurrentHashMap.newKeySet();
@@ -424,6 +473,11 @@ public class NetworkRoot extends NetworkNode {
                 if (infinityBarrel != null) {
                     barrelSet.add(infinityBarrel);
                 }
+                continue;
+            }
+
+            if (slimefunItem instanceof CargoStorageUnit) {
+                CargoStorageUnit.addBarrels(testLocation, barrelSet);
                 continue;
             }
 
@@ -985,6 +1039,21 @@ public class NetworkRoot extends NetworkNode {
                         return;
                     }
                 }
+            }
+        }
+
+        // New item types take free type slots in Cargo Storage Units
+        for (StorageUnitData data : getInputStorageUnits()) {
+            final int typesBefore = data.getUsedTypes();
+            data.deposit(incoming, true);
+            if (data.getUsedTypes() != typesBefore) {
+                // A new type: list the unit again so it can be found and withdrawn within this tick too
+                this.barrels = null;
+                this.inputOnlyBarrels = null;
+                this.outputOnlyBarrels = null;
+            }
+            if (incoming.getAmount() == 0) {
+                return;
             }
         }
 

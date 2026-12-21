@@ -451,7 +451,7 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         }
     }
 
-    private static void syncBlock(@Nonnull Location location, @Nonnull QuantumCache cache) {
+    public static void syncBlock(@Nonnull Location location, @Nonnull QuantumCache cache) {
         BlockStorage.addBlockInfo(location, BS_AMOUNT, String.valueOf(cache.getAmount()));
         BlockStorage.addBlockInfo(location, BS_VOID, String.valueOf(cache.isVoidExcess()));
     }
