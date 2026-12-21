@@ -38,18 +38,14 @@ public class QuantumCache extends ItemStackCache {
     }
 
     public int increaseAmount(int amount) {
-        // Never wraps: amount <= limit <= Long.MAX_VALUE and an int is added, so the overflow check below is exact
-        final long total = this.amount > Long.MAX_VALUE - amount ? Long.MAX_VALUE : this.amount + amount;
-        if (total > this.limit) {
-            final long excess = total - this.limit;
-            this.amount = this.limit;
-            if (!this.voidExcess) {
-                return (int) Math.min(excess, amount);
-            }
-        } else {
-            this.amount = total;
+        // Works with the free room rather than amount + incoming, which could wrap past Long.MAX_VALUE
+        final long room = Math.max(0, this.limit - this.amount);
+        if (amount <= room) {
+            this.amount += amount;
+            return 0;
         }
-        return 0;
+        this.amount = this.limit;
+        return this.voidExcess ? 0 : (int) (amount - room);
     }
 
     public void reduceAmount(int amount) {

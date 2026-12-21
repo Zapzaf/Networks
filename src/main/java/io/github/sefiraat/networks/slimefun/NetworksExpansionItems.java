@@ -15,6 +15,7 @@ import io.github.sefiraat.networks.slimefun.network.advanced.NetworkDirectionalM
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkSuperPurger;
 import io.github.sefiraat.networks.slimefun.network.transfer.SmartTransfer;
 import io.github.sefiraat.networks.slimefun.network.transfer.TransferMachine;
+import static io.github.sefiraat.networks.slimefun.network.transfer.TransferLayouts.*;
 import io.github.sefiraat.networks.utils.StackUtils;
 import io.github.sefiraat.networks.utils.Theme;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -42,21 +43,6 @@ public class NetworksExpansionItems {
 
     private static final RecipeType TYPE = NetworkQuantumWorkbench.TYPE;
     private static final String P = "NTW_EXPANSION_";
-
-    // Menu layouts (see TransferMachine.Spec)
-    private static final String[] PUSHER = {"BBBBBBBBB", "BBnBBuBTB", "BwBeBBttt", "BBsBBdBBB", "BBBBBBBBB"};
-    private static final String[] MORE_PUSHER = {"BBBBBBBBB", "BBnBBuBTB", "BwBeBBttt", "BBsBBdttt", "BBBBBBttt"};
-    private static final String[] BEST_PUSHER = {"BBBBBBBTB", "BBnBButtt", "BwBeBBttt", "BBsBBdttt", "BBBBBBttt"};
-    private static final String[] GRABBER = {"BBBBBBBBB", "BBBnBBuBB", "BBwBeBBBB", "BBBsBBdBB", "BBBBBBBBB"};
-    private static final String[] TRANSFER = {"BnuTttttt", "wBeTttttt", "BsdTttttt", "BBBTttttt", "BBBTttttt", "BBBTttttt"};
-    private static final String[] ADV_PUSHER = {"BBBBBBBBB", "BBnBBuBTB", "BwBeBBttt", "oBsBBdBBB", "pqrBBBBBB"};
-    private static final String[] ADV_MORE_PUSHER = {"BBBBBBBBB", "BBnBBuBTB", "BwBeBBttt", "oBsBBdttt", "pqrBBBttt"};
-    private static final String[] ADV_BEST_PUSHER = {"BBBBBBBTB", "BBnBButtt", "BwBeBBttt", "oBsBBdttt", "pqrBBBttt"};
-    private static final String[] ADV_GRABBER = {"BBBBBBBBB", "BBBnBBuBB", "BBwBeBBBB", "oBBsBBdBB", "pqrBBBBBB"};
-    private static final String[] ADV_TRANSFER = {"BnuTttttt", "wBeTttttt", "BsdTttttt", "BBBTttttt", "oBBTttttt", "pqrTttttt"};
-    private static final String[] VANILLA_PUSHER = {"BBBBBBBBB", "BBnBBuBBB", "BwBeBBttt", "BBsBBdBBB", "BBBBBBBBB"};
-    private static final String[] ADV_VANILLA_GRABBER = {"BBBBBBBBB", "BBnBBuBBB", "BwBeBBBBB", "oBsBBdBBB", "pqrBBBBBB"};
-    private static final String[] ADV_VANILLA_PUSHER = {"BnuBBBBBB", "wBeBTTTTT", "BsdBTtttT", "BBBBTtttT", "oBBBTTTTT", "pqrBBBBBB"};
 
     private static final String[] COLORS = {
         "WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY",
