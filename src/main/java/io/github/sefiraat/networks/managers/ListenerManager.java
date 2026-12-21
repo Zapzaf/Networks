@@ -12,6 +12,7 @@ public class ListenerManager {
         addListener(new ExplosiveToolListener());
         addListener(new SyncListener());
         addListener(new io.github.sefiraat.networks.slimefun.network.expansion.FacingPresetTool.PlaceListener());
+        addListener(new io.github.sefiraat.networks.slimefun.network.grid.HangingGridNewStyle.FrameListener());
     }
 
     private void addListener(Listener listener) {

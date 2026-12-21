@@ -14,6 +14,10 @@ import io.github.sefiraat.networks.slimefun.network.advanced.NetworkAdvancedWire
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkDirectionalMonitor;
 import io.github.sefiraat.networks.slimefun.network.advanced.NetworkSuperPurger;
 import io.github.sefiraat.networks.slimefun.network.expansion.*;
+import io.github.sefiraat.networks.slimefun.network.grid.HangingGridNewStyle;
+import io.github.sefiraat.networks.slimefun.network.grid.NetworkCraftingGridNewStyle;
+import io.github.sefiraat.networks.slimefun.network.grid.NetworkGridNewStyle;
+import io.github.sefiraat.networks.slimefun.network.grid.SmartCraftingGridNewStyle;
 import io.github.sefiraat.networks.slimefun.network.transfer.SmartTransfer;
 import io.github.sefiraat.networks.slimefun.network.transfer.TransferMachine;
 import static io.github.sefiraat.networks.slimefun.network.transfer.TransferLayouts.*;
@@ -650,6 +654,45 @@ public class NetworksExpansionItems {
             "Shows the items that recently went",
             "into and out of the network."
         ), ex, new ItemStack[]{bridge, grid, bridge, bridge, grid, bridge, bridge, grid, bridge}));
+
+        // New-style grids
+        final String[] gridText = {
+            "Shows the items in the network.",
+            "Four sort orders, a filter that is kept",
+            "with the block, and a view of the items",
+            "you took most recently."
+        };
+        final NetworkGridNewStyle gridNew = add(new NetworkGridNewStyle(group, machine(P + "GRID_NEW_STYLE", Material.NOTE_BLOCK,
+            "Network Grid (New Style)", gridText
+        ), ex, plus(bridge, cable, grid)));
+        final ItemStack craftingGrid = NetworkSlimefunItems.NETWORK_CRAFTING_GRID.getItem();
+        final NetworkCraftingGridNewStyle craftingNew = add(new NetworkCraftingGridNewStyle(group, machine(P + "CRAFTING_GRID_NEW_STYLE", Material.CRAFTING_TABLE,
+            "Network Crafting Grid (New Style)",
+            "A Network Crafting Grid with the",
+            "new-style sorting, filter and history.",
+            "Right click Craft to craft until",
+            "the output is full."
+        ), ex, new ItemStack[]{bridge, craftingGrid, bridge, bridge, gridNew.getItem(), bridge, bridge, craftingGrid, bridge}));
+        // Slimefun only ticks blocks: the grid in the frame's space is a hidden block item
+        final HangingGridNewStyle.FrameGrid frameGrid = add(new HangingGridNewStyle.FrameGrid(NetworksItemGroups.DISABLED_ITEMS,
+            machine(P + "HANGING_GRID_FRAME", Material.NOTE_BLOCK, "Network Hanging Grid", gridText), RecipeType.NULL, new ItemStack[9]));
+        add(new HangingGridNewStyle(group, machine(P + "HANGING_GRID_NEW_STYLE", Material.ITEM_FRAME,
+            "Network Hanging Grid",
+            "A new-style grid in an item frame.",
+            "Hang it on any network block; it joins",
+            "that network without using a block.",
+            "",
+            MessageFormat.format("{0}Right click: {1}open", Theme.CLICK_INFO, Theme.PASSIVE),
+            MessageFormat.format("{0}Sneak + Right click: {1}take down", Theme.CLICK_INFO, Theme.PASSIVE)
+        ), ex, new ItemStack[]{bridge, gridNew.getItem(), bridge, bridge, gridNew.getItem(), bridge, bridge, gridNew.getItem(), bridge}, frameGrid));
+        add(new SmartCraftingGridNewStyle(group, machine(P + "SMART_NETWORK_CRAFTING_GRID_NEW_STYLE", Material.CRAFTER,
+            "Smart Network Crafting Grid",
+            "Set a recipe with templates (copies);",
+            "crafting takes the ingredients straight",
+            "from the network.",
+            "",
+            MessageFormat.format("{0}Right click Craft: {1}craft up to 64 times", Theme.CLICK_INFO, Theme.PASSIVE)
+        ), ex, ring(bridge, craftingNew.getItem())));
 
         // Improved grabber: a whitelisted grabber, crafted from one
         transfer(group, "BETTER_GRABBER", Material.PINK_STAINED_GLASS, "Improved Grabber",
